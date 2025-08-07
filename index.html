@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Dashboard Pro</title>
+    <!-- Linking Jquery and Tailwind CSS-->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(120, 219, 255, 0.2) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        
+        .glass-header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(30px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .floating-animation {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        .floating-delayed {
+            animation: float 6s ease-in-out infinite;
+            animation-delay: -2s;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .pulse-animation {
+            animation: pulse-glow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes pulse-glow {
+            from { box-shadow: 0 0 20px rgba(59, 130, 246, 0.5); }
+            to { box-shadow: 0 0 30px rgba(59, 130, 246, 0.8), 0 0 40px rgba(59, 130, 246, 0.3); }
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .hover-lift {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stock-item {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .stock-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(10px);
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+        
+        .market-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.1) 100%);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .market-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .market-card:hover::before {
+            left: 100%;
+        }
+        
+        .news-item {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.3s ease;
+        }
+        
+        .news-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(5px);
+        }
+        
+        .search-input {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+        }
+        
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .search-input:focus {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: rgba(59, 130, 246, 0.6);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+        
+        .portfolio-section {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.05) 100%);
+        }
+        
+        .animated-bg {
+            background-size: 400% 400%;
+            animation: gradient-shift 15s ease infinite;
+        }
+        
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .icon-glow {
+            filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.5));
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated background particles -->
+    <div class="fixed inset-0 pointer-events-none">
+        <div class="absolute top-20 left-20 w-2 h-2 bg-blue-400 rounded-full opacity-70 floating-animation"></div>
+        <div class="absolute top-40 right-32 w-1 h-1 bg-purple-400 rounded-full opacity-60 floating-delayed"></div>
+        <div class="absolute bottom-32 left-40 w-3 h-3 bg-pink-400 rounded-full opacity-50 floating-animation"></div>
+        <div class="absolute top-60 left-1/2 w-1 h-1 bg-cyan-400 rounded-full opacity-70 floating-delayed"></div>
+        <div class="absolute bottom-20 right-20 w-2 h-2 bg-indigo-400 rounded-full opacity-60 floating-animation"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="glass-header sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center">
+                    <div class="relative">
+                        <i class="fas fa-chart-line text-white text-3xl mr-3 icon-glow pulse-animation"></i>
+                    </div>
+                    <h1 class="text-3xl font-bold text-white">StockDash <span class="text-lg text-blue-200">Pro</span></h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <input type="text" placeholder="Search stocks..." 
+                               class="search-input pl-10 pr-4 py-2 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-transparent text-white">
+                        <i class="fas fa-search absolute left-3 top-3 text-white opacity-70"></i>
+                    </div>
+                    <button class="btn-primary text-white px-6 py-2 rounded-lg font-medium">
+                        <i class="fas fa-plus mr-2"></i>Add Stock
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Market Overview Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="market-card hover-lift rounded-2xl p-6 relative overflow-hidden">
+                <div class="flex items-center justify-between relative z-10">
+                    <div>
+                        <p class="text-sm font-medium text-white opacity-80">S&P 500</p>
+                        <p class="text-2xl font-bold text-white" id="sp500">4,327.78</p>
+                        <p class="text-sm text-green-300 flex items-center mt-1">
+                            <i class="fas fa-arrow-up mr-1"></i>
+                            <span id="sp500-change">+1.24%</span>
+                        </p>
+                    </div>
+                    <div class="h-14 w-14 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <i class="fas fa-chart-line text-white text-lg"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="market-card hover-lift rounded-2xl p-6 relative overflow-hidden floating-delayed">
+                <div class="flex items-center justify-between relative z-10">
+                    <div>
+                        <p class="text-sm font-medium text-white opacity-80">NASDAQ</p>
+                        <p class="text-2xl font-bold text-white" id="nasdaq">13,407.23</p>
+                        <p class="text-sm text-green-300 flex items-center mt-1">
+                            <i class="fas fa-arrow-up mr-1"></i>
+                            <span id="nasdaq-change">+0.89%</span>
+                        </p>
+                    </div>
+                    <div class="h-14 w-14 bg-gradient-to-br from-green-400 to-green-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <i class="fas fa-chart-area text-white text-lg"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="market-card hover-lift rounded-2xl p-6 relative overflow-hidden">
+                <div class="flex items-center justify-between relative z-10">
+                    <div>
+                        <p class="text-sm font-medium text-white opacity-80">DOW</p>
+                        <p class="text-2xl font-bold text-white" id="dow">34,589.77</p>
+                        <p class="text-sm text-red-300 flex items-center mt-1">
+                            <i class="fas fa-arrow-down mr-1"></i>
+                            <span id="dow-change">-0.15%</span>
+                        </p>
+                    </div>
+                    <div class="h-14 w-14 bg-gradient-to-br from-purple-400 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <i class="fas fa-chart-bar text-white text-lg"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="market-card hover-lift rounded-2xl p-6 relative overflow-hidden floating-delayed">
+                <div class="flex items-center justify-between relative z-10">
+                    <div>
+                        <p class="text-sm font-medium text-white opacity-80">VIX</p>
+                        <p class="text-2xl font-bold text-white" id="vix">18.45</p>
+                        <p class="text-sm text-red-300 flex items-center mt-1">
+                            <i class="fas fa-arrow-down mr-1"></i>
+                            <span id="vix-change">-2.34%</span>
+                        </p>
+                    </div>
+                    <div class="h-14 w-14 bg-gradient-to-br from-orange-400 to-red-500 rounded-xl flex items-center justify-center shadow-lg">
+                        <i class="fas fa-exclamation-triangle text-white text-lg"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Dashboard Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Watchlist -->
+            <div class="lg:col-span-2">
+                <div class="glass-card rounded-2xl overflow-hidden">
+                    <div class="px-6 py-4 border-b border-white border-opacity-20">
+                        <div class="flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-white">Your Watchlist</h2>
+                            <div class="flex space-x-2">
+                                <button class="text-sm bg-white bg-opacity-20 text-white px-4 py-2 rounded-lg hover:bg-opacity-30 transition-all backdrop-blur-sm">
+                                    1D
+                                </button>
+                                <button class="text-sm bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg">
+                                    5D
+                                </button>
+                                <button class="text-sm bg-white bg-opacity-20 text-white px-4 py-2 rounded-lg hover:bg-opacity-30 transition-all backdrop-blur-sm">
+                                    1M
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div id="watchlist" class="space-y-4">
+                            <!-- Watchlist items will be populated by jQuery -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="space-y-6">
+                <!-- Portfolio Summary -->
+                <div class="glass-card portfolio-section rounded-2xl overflow-hidden hover-lift">
+                    <div class="px-6 py-4 border-b border-white border-opacity-20">
+                        <h2 class="text-xl font-semibold text-white flex items-center">
+                            <i class="fas fa-wallet mr-2 text-green-400"></i>
+                            Portfolio Summary
+                        </h2>
+                    </div>
+                    <div class="p-6">
+                        <div class="text-center mb-6">
+                            <p class="text-sm text-white opacity-70 mb-2">Total Value</p>
+                            <p class="text-4xl font-bold text-white">$127,548</p>
+                            <p class="text-sm text-green-300 flex items-center justify-center mt-2">
+                                <i class="fas fa-arrow-up mr-1"></i>+$2,345 (1.87%)
+                            </p>
+                        </div>
+                        <div class="relative">
+                            <canvas id="portfolioChart" width="300" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Market News -->
+                <div class="glass-card rounded-2xl overflow-hidden hover-lift">
+                    <div class="px-6 py-4 border-b border-white border-opacity-20">
+                        <h2 class="text-xl font-semibold text-white flex items-center">
+                            <i class="fas fa-newspaper mr-2 text-blue-400"></i>
+                            Market News
+                        </h2>
+                    </div>
+                    <div class="p-6">
+                        <div id="news" class="space-y-4">
+                            <!-- News items will be populated by jQuery -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            // Sample stock data
+            const stockData = [
+                { symbol: 'AAPL', name: 'Apple Inc.', price: 178.25, change: 2.15, changePercent: 1.22, volume: '52.3M' },
+                { symbol: 'GOOGL', name: 'Alphabet Inc.', price: 2734.78, change: -15.23, changePercent: -0.55, volume: '1.2M' },
+                { symbol: 'MSFT', name: 'Microsoft Corp.', price: 329.91, change: 4.67, changePercent: 1.44, volume: '23.8M' },
+                { symbol: 'TSLA', name: 'Tesla Inc.', price: 245.67, change: -8.45, changePercent: -3.32, volume: '89.2M' },
+                { symbol: 'AMZN', name: 'Amazon.com Inc.', price: 3127.45, change: 12.34, changePercent: 0.40, volume: '3.4M' }
+            ];
+
+            // Sample news data
+            const newsData = [
+                { title: 'Fed Signals Potential Rate Cut', time: '2 hours ago', source: 'Reuters' },
+                { title: 'Tech Stocks Rally on AI Optimism', time: '4 hours ago', source: 'Bloomberg' },
+                { title: 'Oil Prices Surge Amid Supply Concerns', time: '6 hours ago', source: 'CNBC' },
+                { title: 'Crypto Market Shows Signs of Recovery', time: '8 hours ago', source: 'MarketWatch' }
+            ];
+
+            // Populate watchlist
+            function populateWatchlist() {
+                const watchlistHtml = stockData.map((stock, index) => {
+                    const changeClass = stock.change >= 0 ? 'text-green-300' : 'text-red-300';
+                    const arrowIcon = stock.change >= 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+                    const delay = index * 0.1;
+                    
+                    return `
+                        <div class="stock-item flex items-center justify-between p-4 rounded-xl cursor-pointer" data-symbol="${stock.symbol}" style="animation-delay: ${delay}s">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-gradient-to-br from-blue-400 to-purple-500 rounded-xl flex items-center justify-center mr-4 shadow-lg">
+                                    <span class="text-sm font-bold text-white">${stock.symbol.substring(0, 2)}</span>
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-white text-lg">${stock.symbol}</p>
+                                    <p class="text-sm text-white opacity-70">${stock.name}</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-white text-lg">$${stock.price.toFixed(2)}</p>
+                                <p class="text-sm ${changeClass} flex items-center justify-end font-medium">
+                                    <i class="fas ${arrowIcon} mr-1"></i>
+                                    ${stock.changePercent.toFixed(2)}%
+                                </p>
+                                <p class="text-xs text-white opacity-50">Vol: ${stock.volume}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                $('#watchlist').html(watchlistHtml);
+            }
+
+            // Populate news
+            function populateNews() {
+                const newsHtml = newsData.map((news, index) => {
+                    const delay = index * 0.1;
+                    return `
+                        <div class="news-item border-b border-white border-opacity-10 pb-3 last:border-b-0 p-3 rounded-lg cursor-pointer" style="animation-delay: ${delay}s">
+                            <h4 class="text-sm font-medium text-white hover:text-blue-300 transition-colors">
+                                ${news.title}
+                            </h4>
+                            <div class="flex justify-between items-center mt-2">
+                                <span class="text-xs text-blue-300 font-medium">${news.source}</span>
+                                <span class="text-xs text-white opacity-60">${news.time}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                $('#news').html(newsHtml);
+            }
+
+            // Create portfolio donut chart
+            function createPortfolioChart() {
+                const ctx = document.getElementById('portfolioChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Stocks', 'Bonds', 'Cash', 'Other'],
+                        datasets: [{
+                            data: [65, 20, 10, 5],
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.8)',
+                                'rgba(16, 185, 129, 0.8)',
+                                'rgba(245, 158, 11, 0.8)',
+                                'rgba(239, 68, 68, 0.8)'
+                            ],
+                            borderColor: [
+                                'rgba(59, 130, 246, 1)',
+                                'rgba(16, 185, 129, 1)',
+                                'rgba(245, 158, 11, 1)',
+                                'rgba(239, 68, 68, 1)'
+                            ],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true,
+                                    color: 'white',
+                                    font: {
+                                        size: 12,
+                                        weight: '500'
+                                    }
+                                }
+                            }
+                        },
+                        cutout: '70%'
+                    }
+                });
+            }
+
+            // Simulate real-time updates with smooth animations
+            function updateMarketData() {
+                const indices = ['sp500', 'nasdaq', 'dow', 'vix'];
+                indices.forEach(index => {
+                    const currentPrice = parseFloat($(`#${index}`).text().replace(/,/g, ''));
+                    const randomChange = (Math.random() - 0.5) * 0.02;
+                    const newPrice = currentPrice * (1 + randomChange);
+                    
+                    $(`#${index}`).fadeOut(200, function() {
+                        $(this).text(newPrice.toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        })).fadeIn(200);
+                    });
+                    
+                    // Update change percentage
+                    const changePercent = (randomChange * 100).toFixed(2);
+                    const changeClass = randomChange >= 0 ? 'text-green-300' : 'text-red-300';
+                    const arrowIcon = randomChange >= 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+                    
+                    $(`#${index}-change`).parent()
+                        .removeClass('text-green-300 text-red-300')
+                        .addClass(changeClass);
+                    $(`#${index}-change`).parent().find('i')
+                        .removeClass('fa-arrow-up fa-arrow-down')
+                        .addClass(arrowIcon);
+                    $(`#${index}-change`).text(`${randomChange >= 0 ? '+' : ''}${changePercent}%`);
+                });
+            }
+
+            // Enhanced stock item click handler
+            $(document).on('click', '.stock-item', function() {
+                const symbol = $(this).data('symbol');
+                $(this).addClass('scale-105 bg-opacity-30');
+                setTimeout(() => {
+                    $(this).removeClass('scale-105 bg-opacity-30');
+                }, 200);
+                alert(`Opening detailed view for ${symbol}`);
+            });
+
+            // Enhanced search functionality
+            $('.search-input').on('input', function() {
+                const searchTerm = $(this).val().toLowerCase();
+                $('.stock-item').each(function() {
+                    const symbol = $(this).data('symbol').toLowerCase();
+                    const name = $(this).find('p:contains("Inc.")').text().toLowerCase();
+                    
+                    if (symbol.includes(searchTerm) || name.includes(searchTerm)) {
+                        $(this).fadeIn(300);
+                    } else {
+                        $(this).fadeOut(300);
+                    }
+                });
+            });
+
+            // Enhanced add stock button
+            $('.btn-primary').click(function() {
+                $(this).addClass('scale-95');
+                setTimeout(() => {
+                    $(this).removeClass('scale-95');
+                }, 100);
+                
+                const symbol = prompt('Enter stock symbol:');
+                if (symbol) {
+                    alert(`Adding ${symbol.toUpperCase()} to watchlist...`);
+                }
+            });
+
+            // Initialize dashboard with staggered animations
+            setTimeout(() => populateWatchlist(), 300);
+            setTimeout(() => populateNews(), 500);
+            setTimeout(() => createPortfolioChart(), 700);
+            
+            // Start real-time updates
+            setInterval(updateMarketData, 4000);
+            
+            // Add parallax scroll effect
+            $(window).scroll(function() {
+                const scrolled = $(this).scrollTop();
+                $('.floating-animation').css('transform', `translateY(${scrolled * 0.2}px)`);
+                $('.floating-delayed').css('transform', `translateY(${scrolled * -0.1}px)`);
+            });
+        });
+    </script>
+</body>
+</html>
